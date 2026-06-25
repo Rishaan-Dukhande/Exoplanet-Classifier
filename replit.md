@@ -20,14 +20,17 @@ A deep-space "mission console" web app where anyone can classify real Kepler/TES
 
 - `artifacts/exoplanet/server/app.py` — FastAPI backend; all routes under `/exo-api`
 - `artifacts/exoplanet/server/` — bundled model assets (`cnn_exoplanets.keras`, `sample_lightcurves.npz`, `model_setup.py`); load files via `model_setup.paths["<filename>"]`
-- `artifacts/exoplanet/src/` — frontend (Home page + components + `hooks/use-exoplanet.ts`)
+- `artifacts/exoplanet/src/` — frontend (Home/Classifier + Universe pages, components, `hooks/use-exoplanet.ts`, `hooks/use-universe.ts`)
+- `artifacts/exoplanet/src/context/exoplanet-context.tsx` — `ExoplanetProvider` wraps `useExoplanet` so Classifier + Universe share `activeSampleId`/`prediction`/`predictSample`
+- `artifacts/exoplanet/src/pages/Universe.tsx` — interactive canvas sky chart of all 570 stars; `src/components/TopNav.tsx` — Classifier/Universe tabs
 - `artifacts/exoplanet/.replit-artifact/artifact.toml` — dual-service config (web + exo-model), dev + production
 
 ## API contract
 
 - `GET /exo-api/health` -> `{ status }`
 - `GET /exo-api/samples` -> `{ samples: [{ id, trueLabel, flux }] }` (~12 curated real samples, ~700-pt downsampled flux)
-- `POST /exo-api/predict` `{ id }` or `{ flux: number[] }` -> `{ label, confidence(0..1), probability(0..1 = exoplanet), flux }`; errors return `{ error }` with non-200 status
+- `GET /exo-api/universe` -> `{ stars: [{ id, trueLabel, ra, dec, distanceLy }], field: {...note...} }` (all ~570 dataset stars; positions/distances are deterministic representative placements within Kepler's real field — dataset has no real coords)
+- `POST /exo-api/predict` `{ id }` or `{ flux: number[] }` -> `{ label, confidence(0..1), probability(0..1 = exoplanet), flux }`; `{ id }` accepts ANY `KIC-{index:04d}` in range (all 570 stars), not just curated samples; errors return `{ error }` with non-200 status
 
 ## Architecture decisions
 

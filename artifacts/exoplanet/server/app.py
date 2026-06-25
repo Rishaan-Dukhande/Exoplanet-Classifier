@@ -108,6 +108,73 @@ def build_samples():
     return samples
 
 
+# --- Universe / sky map ----------------------------------------------------
+# The dataset ships only light curves + labels (no sky coordinates or
+# distances). These are real Kepler targets, which physically lie in Kepler's
+# field of view in the Cygnus-Lyra region. We place each star deterministically
+# within that real field and assign a representative distance within Kepler's
+# real target range. Positions/distances are illustrative, not measured.
+KEPLER_RA_CENTER = 290.67   # degrees (~19h 22m 40s)
+KEPLER_DEC_CENTER = 44.5    # degrees
+KEPLER_FIELD_RADIUS = 7.5   # degrees (approx)
+
+_universe_cache = None
+
+
+def _index_from_id(sample_id: str):
+    try:
+        return int(str(sample_id).split("-")[-1])
+    except (ValueError, AttributeError):
+        return None
+
+
+def build_universe():
+    global _universe_cache
+    if _universe_cache is not None:
+        return _universe_cache
+    d = _load_npz()
+    labels = d["labels"]
+    n = int(labels.shape[0])
+    rng = np.random.default_rng(2026)
+    # Distribute deterministically within a disk around the real field center.
+    theta = rng.uniform(0, 2 * np.pi, n)
+    radius = KEPLER_FIELD_RADIUS * np.sqrt(rng.uniform(0, 1, n))
+    ra = KEPLER_RA_CENTER + (radius * np.cos(theta)) / np.cos(np.deg2rad(KEPLER_DEC_CENTER))
+    dec = KEPLER_DEC_CENTER + radius * np.sin(theta)
+    # Representative distances (light years), log-uniform across Kepler's range.
+    dist = np.power(10.0, rng.uniform(np.log10(300), np.log10(3000), n))
+    stars = []
+    for i in range(n):
+        stars.append(
+            {
+                "id": f"KIC-{i:04d}",
+                "trueLabel": "Exoplanet" if labels[i] == 1 else "Non-Exoplanet",
+                "ra": round(float(ra[i]), 4),
+                "dec": round(float(dec[i]), 4),
+                "distanceLy": int(round(float(dist[i]))),
+            }
+        )
+    _universe_cache = {
+        "stars": stars,
+        "field": {
+            "name": "Kepler Prime Field",
+            "constellation": "Cygnus / Lyra",
+            "raCenter": KEPLER_RA_CENTER,
+            "decCenter": KEPLER_DEC_CENTER,
+            "radiusDeg": KEPLER_FIELD_RADIUS,
+            "starCount": n,
+            "exoplanetCount": int((labels == 1).sum()),
+            "note": (
+                "Star positions are representative placements within Kepler's real "
+                "field of view (Cygnus/Lyra), and distances are illustrative estimates "
+                "within Kepler's typical target range. This dataset provides light "
+                "curves and classification labels only, not measured coordinates."
+            ),
+        },
+    }
+    return _universe_cache
+
+
 def _model_input_for_index(idx: int) -> np.ndarray:
     d = _load_npz()
     mi = d["model_input"][idx]  # (3197, 1) already preprocessed
@@ -161,15 +228,21 @@ def samples():
     return {"samples": items}
 
 
+@app.get("/exo-api/universe")
+def universe():
+    return build_universe()
+
+
 @app.post("/exo-api/predict")
 def predict(req: PredictRequest):
     try:
         if req.id:
-            match = next((s for s in build_samples() if s["id"] == req.id), None)
-            if match is None:
+            idx = _index_from_id(req.id)
+            data = _load_npz()
+            if idx is None or not (0 <= idx < int(data["labels"].shape[0])):
                 return JSONResponse(status_code=404, content={"error": f"Unknown sample id: {req.id}"})
-            x = _model_input_for_index(match["_idx"])
-            plot_flux = match["flux"]
+            x = _model_input_for_index(idx)
+            plot_flux = _downsample(data["raw"][idx])
         elif req.flux is not None and len(req.flux) > 0:
             if not all(np.isfinite(v) for v in req.flux):
                 return JSONResponse(status_code=400, content={"error": "Light curve contains non-numeric or infinite values."})
@@ -192,6 +265,7 @@ if __name__ == "__main__":
     # Warm the model + samples at startup so the first request is fast.
     try:
         build_samples()
+        build_universe()
         get_model()
     except Exception:  # noqa: BLE001
         logger.exception("Warmup failed; will retry lazily on first request")
