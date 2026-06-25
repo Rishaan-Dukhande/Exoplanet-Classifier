@@ -1,45 +1,50 @@
-# [Project name]
+# Exoplanet Classification System
 
-_Replace the heading above with the project's name, and this line with one sentence describing what this app does for users._
+A deep-space "mission console" web app where anyone can classify real Kepler/TESS star light curves as Exoplanet vs Non-Exoplanet using a trained Keras CNN, with an animated confidence bar, light-curve chart, CSV upload, fun facts, an educational explainer, and a surveyed-sky star map.
 
 ## Run & Operate
 
-- `pnpm --filter @workspace/api-server run dev` — run the API server (port 5000)
-- `pnpm run typecheck` — full typecheck across all packages
-- `pnpm run build` — typecheck + build all packages
-- `pnpm --filter @workspace/api-spec run codegen` — regenerate API hooks and Zod schemas from the OpenAPI spec
-- `pnpm --filter @workspace/db run push` — push DB schema changes (dev only)
-- Required env: `DATABASE_URL` — Postgres connection string
+- Web frontend (React/Vite): workflow `artifacts/exoplanet: web` (port 22980, path `/`)
+- Model API (Python/FastAPI + Keras): workflow `artifacts/exoplanet: exo-model` (port 8000, path `/exo-api`)
+- `pnpm --filter @workspace/exoplanet run typecheck` — typecheck the web artifact
+- Python deps are managed by uv at the workspace root (`pyproject.toml` / `uv.lock`)
+- Test endpoints through the shared proxy: `curl localhost:80/exo-api/health`
 
 ## Stack
 
-- pnpm workspaces, Node.js 24, TypeScript 5.9
-- API: Express 5
-- DB: PostgreSQL + Drizzle ORM
-- Validation: Zod (`zod/v4`), `drizzle-zod`
-- API codegen: Orval (from OpenAPI spec)
-- Build: esbuild (CJS bundle)
+- Frontend: React + Vite + Tailwind + recharts + framer-motion + wouter (base = BASE_URL)
+- Backend: Python 3.11, FastAPI, uvicorn, TensorFlow-CPU, NumPy
+- Model: Keras CNN, binary classification, input shape (3197, 1)
 
 ## Where things live
 
-_Populate as you build — short repo map plus pointers to the source-of-truth file for DB schema, API contracts, theme files, etc._
+- `artifacts/exoplanet/server/app.py` — FastAPI backend; all routes under `/exo-api`
+- `artifacts/exoplanet/server/` — bundled model assets (`cnn_exoplanets.keras`, `sample_lightcurves.npz`, `model_setup.py`); load files via `model_setup.paths["<filename>"]`
+- `artifacts/exoplanet/src/` — frontend (Home page + components + `hooks/use-exoplanet.ts`)
+- `artifacts/exoplanet/.replit-artifact/artifact.toml` — dual-service config (web + exo-model), dev + production
+
+## API contract
+
+- `GET /exo-api/health` -> `{ status }`
+- `GET /exo-api/samples` -> `{ samples: [{ id, trueLabel, flux }] }` (~12 curated real samples, ~700-pt downsampled flux)
+- `POST /exo-api/predict` `{ id }` or `{ flux: number[] }` -> `{ label, confidence(0..1), probability(0..1 = exoplanet), flux }`; errors return `{ error }` with non-200 status
 
 ## Architecture decisions
 
-_Populate as you build — non-obvious choices a reader couldn't infer from the code (3-5 bullets)._
-
-## Product
-
-_Describe the high-level user-facing capabilities of this app once they exist._
-
-## User preferences
-
-_Populate as you build — explicit user instructions worth remembering across sessions._
+- Two services in one artifact: static React web at `/`, Python model API at `/exo-api`. Model is Python/Keras, so the backend is FastAPI (not the Express/OpenAPI stack).
+- Preloaded samples serve `model_input` directly (already preprocessed) for exact predictions; uploads are z-scored best-effort and resampled to 3197.
+- Predict handles both sigmoid `(N,1)` and softmax `(N,2)` outputs; confidence = certainty in the predicted label.
+- Dev workflow cwd = artifact dir (`python server/app.py`); production run cwd = workspace root (`python artifacts/exoplanet/server/app.py`).
 
 ## Gotchas
 
-_Populate as you build — sharp edges, "always run X before Y" rules._
+- After changing a service's dev `run` in `artifact.toml`, `verifyAndReplaceArtifactToml` will NOT update an existing workflow's command — rename the service to force recreation (verify with `listWorkflows()`).
+- Loading the Keras model crashes the bash-tool syscall sandbox; only test the model via a running workflow + curl, not by running the script under the bash tool.
+
+## User preferences
+
+- No emojis anywhere in the UI.
 
 ## Pointers
 
-- See the `pnpm-workspace` skill for workspace structure, TypeScript setup, and package details
+- See the `pnpm-workspace` skill for workspace structure and conventions.

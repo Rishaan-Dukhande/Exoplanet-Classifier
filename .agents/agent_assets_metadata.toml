@@ -1,0 +1,8 @@
+uploads = []
+outputs = []
+
+[[generated]]
+id = "bwJeEYPfhwHiUmqG6JYgG"
+uri = "file://artifacts/exoplanet/public/space-bg.png"
+type = "image"
+title = "deep space star map with nebula"

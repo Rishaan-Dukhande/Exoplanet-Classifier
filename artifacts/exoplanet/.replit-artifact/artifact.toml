@@ -1,0 +1,56 @@
+kind = "web"
+previewPath = "/"
+title = "Exoplanet Classification System"
+version = "1.0.0"
+id = "artifacts/exoplanet"
+router = "path"
+
+[[integratedSkills]]
+name = "react-vite"
+version = "1.0.0"
+
+[[services]]
+name = "web"
+paths = [ "/" ]
+localPort = 22980
+
+[services.development]
+run = "pnpm --filter @workspace/exoplanet run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/exoplanet", "run", "build" ]
+publicDir = "artifacts/exoplanet/dist/public"
+serve = "static"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "22980"
+BASE_PATH = "/"
+
+[[services]]
+name = "exo-model"
+paths = [ "/exo-api" ]
+localPort = 8000
+
+[services.development]
+run = "python server/app.py"
+
+[services.production]
+
+[services.production.build]
+args = [ "uv", "sync", "--frozen" ]
+
+[services.production.run]
+args = [ "python", "artifacts/exoplanet/server/app.py" ]
+
+[services.production.run.env]
+PORT = "8000"
+
+[services.production.health.startup]
+path = "/exo-api/health"
+
+[services.env]
+PORT = "8000"

@@ -1,0 +1,1 @@
+- [Artifact extra service workflows](artifact-extra-service-workflows.md) — adding a 2nd (Python) service to an artifact: dev cwd = artifact dir vs prod cwd = root; rename the service to force dev-workflow command re-sync; TF model load crashes only under the bash tool, test via workflow+curl.
