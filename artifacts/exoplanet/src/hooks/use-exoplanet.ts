@@ -6,11 +6,29 @@ export type Sample = {
   flux: number[];
 };
 
+export type PredictionFeature = {
+  value: number;
+  maxValue: number;
+  score: number;
+  description: string;
+  direction: "exo" | "neutral";
+};
+
 export type PredictionResult = {
   label: "Exoplanet" | "Non-Exoplanet";
   confidence: number;
   probability: number;
   flux: number[];
+  features?: {
+    features: Record<string, PredictionFeature>;
+    overallScore: number;
+    topContributingFeatures: {
+      key: string;
+      name: string;
+      score: number;
+      value: number;
+    }[];
+  };
 };
 
 export function useExoplanet() {

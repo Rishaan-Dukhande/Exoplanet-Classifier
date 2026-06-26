@@ -6,6 +6,7 @@ import { SampleSelector } from "@/components/SampleSelector";
 import { UploadCSV } from "@/components/UploadCSV";
 import { SpaceFacts } from "@/components/SpaceFacts";
 import { EducationalPanel } from "@/components/EducationalPanel";
+import { PredictionFeatures } from "@/components/PredictionFeatures";
 import { StarMap } from "@/components/StarMap";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { AlertCircle } from "lucide-react";
@@ -106,6 +107,8 @@ export default function Home() {
             <div className="flex-1 min-h-[300px]">
               <LightCurveChart data={activeFlux} loading={analyzing} />
             </div>
+
+            <PredictionFeatures prediction={prediction} />
           </div>
 
           {/* RIGHT COLUMN: Intel & Maps */}
