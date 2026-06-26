@@ -6,6 +6,7 @@ import NotFound from "@/pages/not-found";
 import Home from "@/pages/Home";
 import Universe from "@/pages/Universe";
 import { ExoplanetProvider } from "@/context/exoplanet-context";
+import { OnboardingDialog } from "@/components/OnboardingDialog";
 import { useEffect } from "react";
 
 const queryClient = new QueryClient();
@@ -31,6 +32,7 @@ function App() {
         <WouterRouter base={import.meta.env.BASE_URL.replace(/\/$/, "")}>
           <ExoplanetProvider>
             <Router />
+            <OnboardingDialog />
           </ExoplanetProvider>
         </WouterRouter>
         <Toaster />
