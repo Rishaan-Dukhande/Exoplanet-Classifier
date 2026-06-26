@@ -1,72 +1,134 @@
+import { useState, useCallback } from "react";
 import { Sample } from "@/hooks/use-exoplanet";
-import { ScrollArea } from "@/components/ui/scroll-area";
 import { Button } from "@/components/ui/button";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Scan, Shuffle } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 interface SampleSelectorProps {
   samples: Sample[];
   loading: boolean;
   activeId: string | null;
-  onSelect: (id: string, flux: number[]) => void;
+  onAnalyze: (id: string, flux: number[]) => void;
   disabled: boolean;
 }
 
-export function SampleSelector({ samples, loading, activeId, onSelect, disabled }: SampleSelectorProps) {
+export function SampleSelector({
+  samples,
+  loading,
+  activeId,
+  onAnalyze,
+  disabled,
+}: SampleSelectorProps) {
+  const [selectedId, setSelectedId] = useState<string>("");
+
+  const handleAnalyze = useCallback(() => {
+    if (!selectedId) return;
+    const sample = samples.find((s) => s.id === selectedId);
+    if (sample) {
+      onAnalyze(sample.id, sample.flux);
+    }
+  }, [selectedId, samples, onAnalyze]);
+
+  const handleSurprise = useCallback(() => {
+    if (samples.length === 0) return;
+    const randomIndex = Math.floor(Math.random() * samples.length);
+    const sample = samples[randomIndex];
+    setSelectedId(sample.id);
+    onAnalyze(sample.id, sample.flux);
+  }, [samples, onAnalyze]);
+
   if (loading) {
     return (
-      <div className="w-full flex flex-col gap-2">
-        <div className="font-mono text-xs text-primary/70 tracking-widest px-1">KNOWN TARGETS</div>
-        {[1, 2, 3, 4, 5].map((i) => (
-          <Skeleton key={i} className="h-12 w-full bg-card border border-border/30 rounded-md" />
-        ))}
+      <div className="w-full flex flex-col gap-3">
+        <div className="font-mono text-xs text-primary/70 tracking-widest px-1">
+          KNOWN TARGETS
+        </div>
+        <Skeleton className="h-9 w-full bg-card border border-border/30 rounded-md" />
+        <Skeleton className="h-9 w-full bg-card border border-border/30 rounded-md" />
+        <Skeleton className="h-9 w-full bg-card border border-border/30 rounded-md" />
       </div>
     );
   }
 
   return (
-    <div className="w-full flex flex-col h-full">
-      <div className="font-mono text-xs text-primary/70 tracking-widest px-1 mb-3">KNOWN TARGETS DATABASE</div>
-      <ScrollArea className="flex-1 -mx-2 px-2">
-        <div className="flex flex-col gap-2 pb-4">
+    <div className="w-full flex flex-col gap-3">
+      <div className="font-mono text-xs text-primary/70 tracking-widest px-1">
+        KNOWN TARGETS DATABASE
+      </div>
+
+      <Select
+        value={selectedId}
+        onValueChange={setSelectedId}
+        disabled={disabled || samples.length === 0}
+      >
+        <SelectTrigger
+          className={cn(
+            "w-full font-mono text-xs border-border/50 bg-card/40",
+            "focus:ring-1 focus:ring-primary/50 focus:ring-offset-0"
+          )}
+        >
+          <SelectValue placeholder="SELECT TARGET..." />
+        </SelectTrigger>
+        <SelectContent
+          className="max-h-[240px] bg-card border-border/50 font-mono text-xs"
+        >
           {samples.map((sample) => (
-            <button
+            <SelectItem
               key={sample.id}
-              disabled={disabled}
-              onClick={() => onSelect(sample.id, sample.flux)}
+              value={sample.id}
               className={cn(
-                "flex items-center justify-between p-3 rounded-md border text-left transition-all duration-200 group relative overflow-hidden",
-                activeId === sample.id 
-                  ? "bg-primary/10 border-primary/50" 
-                  : "bg-card/40 border-border/50 hover:bg-card hover:border-primary/30",
-                disabled && "opacity-50 cursor-not-allowed"
+                "cursor-pointer text-xs focus:bg-primary/10 focus:text-primary",
+                activeId === sample.id && "text-primary"
               )}
             >
-              {activeId === sample.id && (
-                <div className="absolute left-0 top-0 bottom-0 w-1 bg-primary box-glow"></div>
-              )}
-              <div>
-                <div className={cn(
-                  "font-mono font-bold text-sm",
-                  activeId === sample.id ? "text-primary text-glow" : "text-foreground group-hover:text-primary/80"
-                )}>
-                  TARGET {sample.id.split("-").pop()?.substring(0, 6) || sample.id}
-                </div>
-                <div className="text-xs text-muted-foreground mt-1">
-                  System ID: {sample.id}
-                </div>
+              <div className="flex items-center gap-2">
+                <span
+                  className={cn(
+                    "inline-block w-2 h-2 rounded-full",
+                    sample.trueLabel === "Exoplanet"
+                      ? "bg-primary"
+                      : "bg-muted-foreground"
+                  )}
+                />
+                <span>
+                  {sample.id.split("-").pop()?.substring(0, 6) || sample.id}
+                </span>
+                <span className="text-muted-foreground/50">
+                  ({sample.trueLabel.toUpperCase()})
+                </span>
               </div>
-              <div className="flex items-center justify-center w-6 h-6 rounded-full bg-background border border-border/50 group-hover:border-primary/50 transition-colors">
-                <div className={cn(
-                  "w-2 h-2 rounded-full",
-                  sample.trueLabel === "Exoplanet" ? "bg-primary" : "bg-muted-foreground",
-                  activeId === sample.id && sample.trueLabel === "Exoplanet" && "box-glow"
-                )} />
-              </div>
-            </button>
+            </SelectItem>
           ))}
-        </div>
-      </ScrollArea>
+        </SelectContent>
+      </Select>
+
+      <Button
+        onClick={handleAnalyze}
+        disabled={disabled || !selectedId}
+        className="w-full font-mono text-xs tracking-widest uppercase gap-2"
+        variant="default"
+      >
+        <Scan className="h-4 w-4" />
+        ANALYZE STAR
+      </Button>
+
+      <Button
+        onClick={handleSurprise}
+        disabled={disabled || samples.length === 0}
+        className="w-full font-mono text-xs tracking-widest uppercase gap-2"
+        variant="outline"
+      >
+        <Shuffle className="h-4 w-4" />
+        SURPRISE
+      </Button>
     </div>
   );
 }

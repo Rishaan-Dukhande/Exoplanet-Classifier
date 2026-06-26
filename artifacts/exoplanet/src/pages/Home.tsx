@@ -68,12 +68,12 @@ export default function Home() {
           
           {/* LEFT COLUMN: Data Sources */}
           <div className="lg:col-span-3 flex flex-col gap-6">
-            <div className="h-[400px] flex-shrink-0">
+            <div className="flex-shrink-0">
               <SampleSelector 
                 samples={samples} 
                 loading={loadingSamples} 
                 activeId={activeSampleId} 
-                onSelect={predictSample}
+                onAnalyze={predictSample}
                 disabled={analyzing}
               />
             </div>
