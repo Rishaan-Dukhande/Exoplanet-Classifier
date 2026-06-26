@@ -1,11 +1,26 @@
-import { useEffect, useRef, useState, useMemo } from "react";
+import { useEffect, useRef, useState, useMemo, useCallback } from "react";
 import { TopNav } from "@/components/TopNav";
 import { useUniverse, type UniverseStar } from "@/hooks/use-universe";
 import { useExoplanetContext } from "@/context/exoplanet-context";
 import { Slider } from "@/components/ui/slider";
 import { Button } from "@/components/ui/button";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { AlertCircle, Crosshair, Globe2, MapPin, Ruler, Info, Loader2 } from "lucide-react";
+import { AlertCircle, Crosshair, Globe2, MapPin, Ruler, Info, Loader2, Scan, Orbit } from "lucide-react";
+
+export type ScanResult = {
+  id: string;
+  label: "Exoplanet" | "Non-Exoplanet";
+  confidence: number;
+  probability: number;
+  trueLabel: "Exoplanet" | "Non-Exoplanet";
+};
+
+export type ScanResponse = {
+  scanned: number;
+  exoplanetsFound: number;
+  exoplanets: ScanResult[];
+  results: ScanResult[];
+};
 
 type ScreenStar = {
   star: UniverseStar;
@@ -42,6 +57,12 @@ export default function Universe() {
 
   const [maxDist, setMaxDist] = useState<number>(3000);
   const [hovered, setHovered] = useState<{ star: UniverseStar; x: number; y: number } | null>(null);
+
+  // Batch scan state
+  const [scanCount, setScanCount] = useState<number>(50);
+  const [scanLoading, setScanLoading] = useState(false);
+  const [scanError, setScanError] = useState<string | null>(null);
+  const [scanResult, setScanResult] = useState<ScanResponse | null>(null);
 
   useEffect(() => {
     setMaxDist(distExtent.max);
@@ -286,6 +307,29 @@ export default function Universe() {
 
   const showPrediction =
     prediction && selectedStar && prediction.label && !analyzing;
+
+  const handleScan = useCallback(async () => {
+    setScanLoading(true);
+    setScanError(null);
+    setScanResult(null);
+    try {
+      const res = await fetch("/exo-api/scan", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ count: scanCount }),
+      });
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        throw new Error(err.error || `Scan failed: ${res.status}`);
+      }
+      const data: ScanResponse = await res.json();
+      setScanResult(data);
+    } catch (err: any) {
+      setScanError(err.message || "Scan failed");
+    } finally {
+      setScanLoading(false);
+    }
+  }, [scanCount]);
 
   return (
     <div
@@ -541,6 +585,148 @@ export default function Universe() {
                 </div>
               </div>
             )}
+          </div>
+        </div>
+
+        {/* BATCH SCAN SECTION */}
+        <div className="mt-6 rounded-lg border border-border/40 bg-card/20 p-5 md:p-6">
+          <div className="flex items-center gap-2 mb-5">
+            <Scan className="h-4 w-4 text-primary" />
+            <h2 className="font-mono text-xs uppercase tracking-widest text-foreground">
+              Deep Field Scan
+            </h2>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-12 gap-6 items-start">
+            {/* Controls */}
+            <div className="md:col-span-4 flex flex-col gap-4">
+              <div className="flex items-baseline justify-between">
+                <span className="font-mono text-xs text-muted-foreground uppercase tracking-widest">
+                  Scan Range
+                </span>
+                <span className="font-mono text-xl font-bold text-glow">
+                  {scanCount}
+                </span>
+              </div>
+              <Slider
+                min={1}
+                max={570}
+                step={1}
+                value={[scanCount]}
+                onValueChange={(v) => setScanCount(v[0])}
+                disabled={scanLoading || loading}
+                data-testid="slider-scan-count"
+              />
+              <p className="font-mono text-xs text-muted-foreground/60">
+                Select how many stars to run through the CNN model.
+              </p>
+
+              <Button
+                onClick={handleScan}
+                disabled={scanLoading || loading}
+                className="w-full font-mono text-xs uppercase tracking-widest gap-2"
+                variant="default"
+              >
+                {scanLoading ? (
+                  <>
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                    SCANNING FIELD...
+                  </>
+                ) : (
+                  <>
+                    <Scan className="h-4 w-4" />
+                    INITIATE SCAN
+                  </>
+                )}
+              </Button>
+
+              {scanError && (
+                <Alert variant="destructive" className="bg-destructive/10 border-destructive/30">
+                  <AlertCircle className="h-4 w-4" />
+                  <AlertDescription className="font-mono text-xs ml-2">
+                    {scanError}
+                  </AlertDescription>
+                </Alert>
+              )}
+            </div>
+
+            {/* Results */}
+            <div className="md:col-span-8">
+              {!scanResult && !scanLoading && (
+                <div className="h-full flex items-center justify-center min-h-[160px] rounded-md border border-border/30 bg-card/20">
+                  <div className="text-muted-foreground/40 font-mono text-xs tracking-widest text-center">
+                    SCAN READY
+                    <br />
+                    <span className="text-muted-foreground/25">
+                      ADJUST SLIDER AND PRESS INITIATE SCAN
+                    </span>
+                  </div>
+                </div>
+              )}
+
+              {scanLoading && (
+                <div className="h-full flex items-center justify-center min-h-[160px] rounded-md border border-primary/20 bg-primary/5 animate-pulse">
+                  <div className="text-primary/70 font-mono text-sm tracking-widest text-center">
+                    NEURAL NETWORK SCANNING
+                    <br />
+                    <span className="text-primary/40 text-xs">
+                      {scanCount} STARS IN PROGRESS
+                    </span>
+                  </div>
+                </div>
+              )}
+
+              {scanResult && (
+                <div className="flex flex-col gap-4">
+                  {/* Summary */}
+                  <div className="rounded-md border border-primary/20 bg-primary/5 p-4">
+                    <div className="font-mono text-xs text-muted-foreground/70 uppercase tracking-widest mb-2">
+                      Scan Summary
+                    </div>
+                    <div className="flex items-baseline gap-2">
+                      <span className="font-mono text-3xl font-bold text-primary text-glow">
+                        {scanResult.exoplanetsFound}
+                      </span>
+                      <span className="font-mono text-xs text-muted-foreground">
+                        exoplanet candidates identified out of {scanResult.scanned} scanned
+                      </span>
+                    </div>
+                    <div className="font-mono text-xs text-muted-foreground/50 mt-2">
+                      Model accuracy on this slice: {Math.round(
+                        (scanResult.results.filter((r) => r.label === r.trueLabel).length / scanResult.results.length) * 100
+                      )}%
+                    </div>
+                  </div>
+
+                  {/* Exoplanet list */}
+                  {scanResult.exoplanets.length > 0 && (
+                    <div>
+                      <div className="font-mono text-xs text-muted-foreground/70 uppercase tracking-widest mb-2">
+                        Identified Candidates
+                      </div>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2">
+                        {scanResult.exoplanets.map((exo) => (
+                          <div
+                            key={exo.id}
+                            className="rounded-md border border-primary/20 bg-primary/5 p-2 flex items-center justify-between gap-2"
+                          >
+                            <div className="flex items-center gap-2">
+                              <Orbit className="h-3.5 w-3.5 text-primary flex-shrink-0" />
+                              <span className="font-mono text-xs text-primary font-bold">
+                                {exo.id}
+                              </span>
+                            </div>
+                            <span className="font-mono text-[10px] text-muted-foreground">
+                              {(exo.confidence * 100).toFixed(0)}%
+                            </span>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
           </div>
         </div>
       </div>

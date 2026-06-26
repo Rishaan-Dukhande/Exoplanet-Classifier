@@ -531,6 +531,53 @@ def predict(req: PredictRequest):
         return JSONResponse(status_code=500, content={"error": f"Prediction failed: {exc}"})
 
 
+def _predict_batch(indices: List[int]):
+    """Batch-predict for many stars in one model call."""
+    d = _load_npz()
+    model = get_model()
+    inputs = np.stack([d["model_input"][i] for i in indices], axis=0)
+    out = np.asarray(model.predict(inputs, verbose=0))
+    out = out.reshape(out.shape[0], -1)
+    labels = d["labels"]
+    results = []
+    for i in range(out.shape[0]):
+        prob = float(out[i, 0]) if out.shape[1] == 1 else float(out[i, -1])
+        prob = max(0.0, min(1.0, prob))
+        is_exo = prob >= 0.5
+        results.append({
+            "id": f"KIC-{indices[i]:04d}",
+            "label": "Exoplanet" if is_exo else "Non-Exoplanet",
+            "confidence": round(prob if is_exo else 1.0 - prob, 4),
+            "probability": round(prob, 4),
+            "trueLabel": "Exoplanet" if labels[indices[i]] == 1 else "Non-Exoplanet",
+        })
+    return results
+
+
+class ScanRequest(BaseModel):
+    count: int
+
+
+@app.post("/exo-api/scan")
+def scan(req: ScanRequest):
+    try:
+        data = _load_npz()
+        n = int(data["labels"].shape[0])
+        count = max(1, min(req.count, n))
+        indices = list(range(count))
+        results = _predict_batch(indices)
+        exoplanets = [r for r in results if r["label"] == "Exoplanet"]
+        return {
+            "scanned": count,
+            "exoplanetsFound": len(exoplanets),
+            "exoplanets": exoplanets,
+            "results": results,
+        }
+    except Exception as exc:  # noqa: BLE001
+        logger.exception("Scan failed")
+        return JSONResponse(status_code=500, content={"error": f"Scan failed: {exc}"})
+
+
 if __name__ == "__main__":
     import uvicorn
 
