@@ -61,19 +61,15 @@ export function SampleSelector({
   return (
     <div className="w-full flex flex-col gap-3">
       <div className="font-mono text-xs text-primary/70 tracking-widest px-1">
-        <strong>KNOWN TARGETS DATABASE</strong>
+        <strong className="font-extrabold text-[14px]">KNOWN TARGETS DATABASE</strong>
       </div>
-
       <Select
         value={selectedId}
         onValueChange={setSelectedId}
         disabled={disabled || samples.length === 0}
       >
         <SelectTrigger
-          className={cn(
-            "w-full font-mono text-xs border-border/50 bg-card/40",
-            "focus:ring-1 focus:ring-primary/50 focus:ring-offset-0"
-          )}
+          className="flex h-9 whitespace-nowrap rounded-md border px-3 py-2 shadow-sm ring-offset-background data-[placeholder]:text-muted-foreground focus:outline-none disabled:cursor-not-allowed disabled:opacity-50 [&>span]:line-clamp-1 w-full font-mono text-xs border-border/50 focus:ring-1 focus:ring-primary/50 focus:ring-offset-0 font-extrabold justify-between items-center flex-row text-[#000000] bg-[#21fffdcf]"
         >
           <SelectValue placeholder="SELECT TARGET...">
             <strong>SELECT TARGET...</strong>
@@ -111,7 +107,6 @@ export function SampleSelector({
           ))}
         </SelectContent>
       </Select>
-
       <Button
         onClick={handleAnalyze}
         disabled={disabled || !selectedId}
@@ -121,11 +116,10 @@ export function SampleSelector({
         <Scan className="h-4 w-4" />
         <strong>ANALYZE STAR</strong>
       </Button>
-
       <Button
         onClick={handleSurprise}
         disabled={disabled || samples.length === 0}
-        className="w-full font-mono text-xs tracking-widest uppercase gap-2"
+        className="w-full font-mono text-xs tracking-widest uppercase gap-2 bg-[#297fe3] hover:bg-[#297fe3]/90 text-white"
         variant="outline"
       >
         <Shuffle className="h-4 w-4" />
