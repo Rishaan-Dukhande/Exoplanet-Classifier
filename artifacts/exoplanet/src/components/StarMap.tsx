@@ -76,7 +76,7 @@ export function StarMap({ activeSampleId }: { activeSampleId?: string | null }) 
 
       const cx = width / 2;
       const cy = height / 2;
-      const plotR = Math.min(width, height) / 2 - 20;
+      const plotR = Math.max(1, Math.min(width, height) / 2 - 20);
 
       // Grid
       ctx.strokeStyle = "rgba(0, 240, 255, 0.05)";

@@ -104,7 +104,7 @@ export default function Universe() {
     const computePositions = () => {
       const cx = width / 2;
       const cy = height / 2;
-      const plotR = Math.min(width, height) / 2 - 36;
+      const plotR = Math.max(1, Math.min(width, height) / 2 - 36);
       const positions: ScreenStar[] = stars.map((star) => {
         const dRa = (star.ra - field.raCenter) * cosDec;
         const dDec = star.dec - field.decCenter;
@@ -136,7 +136,7 @@ export default function Universe() {
     const drawField = () => {
       const cx = width / 2;
       const cy = height / 2;
-      const plotR = Math.min(width, height) / 2 - 36;
+      const plotR = Math.max(1, Math.min(width, height) / 2 - 36);
 
       // grid lines
       ctx.strokeStyle = "rgba(0, 240, 255, 0.05)";
