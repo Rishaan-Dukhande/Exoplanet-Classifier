@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState, useCallback } from "react";
 import {
   Dialog,
   DialogContent,
@@ -15,8 +15,6 @@ import {
   Orbit,
   ChevronRight,
 } from "lucide-react";
-
-const ONBOARDING_KEY = "exoplanet-onboarding-seen";
 
 const STEPS = [
   {
@@ -64,19 +62,11 @@ const STEPS = [
 ];
 
 export function OnboardingDialog() {
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(true);
   const [step, setStep] = useState(0);
-
-  useEffect(() => {
-    const seen = localStorage.getItem(ONBOARDING_KEY);
-    if (!seen) {
-      setOpen(true);
-    }
-  }, []);
 
   const handleClose = useCallback(() => {
     setOpen(false);
-    localStorage.setItem(ONBOARDING_KEY, "true");
   }, []);
 
   const handleNext = useCallback(() => {
