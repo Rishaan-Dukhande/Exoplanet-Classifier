@@ -171,10 +171,10 @@ export function StarMap({ activeSampleId }: { activeSampleId?: string | null }) 
     <div className="w-full h-full relative rounded-lg border border-border/30 bg-card/10 overflow-hidden group">
       <canvas
         ref={canvasRef}
-        className="absolute inset-0 w-full h-full opacity-[1]"
+        className="absolute inset-0 w-full h-full opacity-[1] text-foreground"
       />
       <div className="absolute inset-0 bg-gradient-to-t from-background via-transparent to-transparent pointer-events-none" />
-      <div className="absolute bottom-3 left-3 font-mono text-[10px] text-muted-foreground/60 tracking-widest uppercase leading-tight">
+      <div className="absolute bottom-3 left-3 font-mono text-[10px] tracking-widest uppercase leading-tight text-foreground">
         {activeStar ? (
           <>
             <div className="text-primary/80">{activeStar.id}</div>
