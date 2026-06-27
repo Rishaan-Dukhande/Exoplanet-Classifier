@@ -458,7 +458,7 @@ export default function Universe() {
               <div className="flex items-center gap-2 mb-4">
                 <Ruler className="h-4 w-4 text-primary" />
                 <h2 className="font-mono text-xs uppercase tracking-widest text-foreground">
-                  Distance Explorer
+                  <strong>Distance Explorer</strong>
                 </h2>
               </div>
               <div className="flex items-baseline justify-between mb-3">
@@ -488,7 +488,7 @@ export default function Universe() {
               <div className="flex items-center gap-2 mb-4">
                 <Crosshair className="h-4 w-4 text-[#A200FF]" />
                 <h2 className="font-mono text-xs uppercase tracking-widest text-foreground">
-                  Selected Target
+                  <strong>Selected Target</strong>
                 </h2>
               </div>
 
@@ -593,7 +593,7 @@ export default function Universe() {
           <div className="flex items-center gap-2 mb-5">
             <Scan className="h-4 w-4 text-primary" />
             <h2 className="font-mono text-xs uppercase tracking-widest text-foreground">
-              Deep Field Scan
+              <strong>Deep Field Scan</strong>
             </h2>
           </div>
 
@@ -602,7 +602,7 @@ export default function Universe() {
             <div className="md:col-span-4 flex flex-col gap-4">
               <div className="flex items-baseline justify-between">
                 <span className="font-mono text-xs text-muted-foreground uppercase tracking-widest">
-                  Scan Range
+                  <strong>Scan Range</strong>
                 </span>
                 <span className="font-mono text-xl font-bold text-glow">
                   {scanCount}
@@ -630,12 +630,12 @@ export default function Universe() {
                 {scanLoading ? (
                   <>
                     <Loader2 className="h-4 w-4 animate-spin" />
-                    SCANNING FIELD...
+                    <strong>SCANNING FIELD...</strong>
                   </>
                 ) : (
                   <>
                     <Scan className="h-4 w-4" />
-                    INITIATE SCAN
+                    <strong>INITIATE SCAN</strong>
                   </>
                 )}
               </Button>

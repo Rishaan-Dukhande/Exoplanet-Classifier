@@ -29,7 +29,7 @@ export function TopNav() {
               data-testid={`nav-${tab.label.toLowerCase()}`}
             >
               <Icon className="h-4 w-4" />
-              {tab.label}
+              <strong>{tab.label}</strong>
             </Link>
           );
         })}

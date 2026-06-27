@@ -11,7 +11,7 @@ export function EducationalPanel() {
       <Accordion type="single" collapsible className="w-full">
         <AccordionItem value="item-1" className="border-border/30 border-b-0 px-3">
           <AccordionTrigger className="font-mono text-sm tracking-wide text-foreground hover:text-primary hover:no-underline py-4">
-            WHAT IS AN EXOPLANET?
+            <strong>WHAT IS AN EXOPLANET?</strong>
           </AccordionTrigger>
           <AccordionContent className="text-muted-foreground text-sm leading-relaxed pb-4">
             An exoplanet is a planet located outside our solar system, orbiting a star other than the Sun. Because they are immensely far away and outshone by the brilliant glare of their host stars, they are incredibly difficult to observe directly. Instead, astronomers rely on indirect methods to detect their presence.
@@ -19,7 +19,7 @@ export function EducationalPanel() {
         </AccordionItem>
         <AccordionItem value="item-2" className="border-border/30 border-b-0 px-3">
           <AccordionTrigger className="font-mono text-sm tracking-wide text-foreground hover:text-primary hover:no-underline py-4">
-            HOW DOES TRANSIT DETECTION WORK?
+            <strong>HOW DOES TRANSIT DETECTION WORK?</strong>
           </AccordionTrigger>
           <AccordionContent className="text-muted-foreground text-sm leading-relaxed pb-4 space-y-3">
             <p>The transit method involves measuring the light output (flux) of a star over an extended period. If a planet crosses (transits) in front of the star from our line of sight, it blocks a tiny fraction of the star's light.</p>
@@ -28,7 +28,7 @@ export function EducationalPanel() {
         </AccordionItem>
         <AccordionItem value="item-3" className="border-0 px-3">
           <AccordionTrigger className="font-mono text-sm tracking-wide text-foreground hover:text-primary hover:no-underline py-4">
-            WHAT IS THIS NEURAL NETWORK DOING?
+            <strong>WHAT IS THIS NEURAL NETWORK DOING?</strong>
           </AccordionTrigger>
           <AccordionContent className="text-muted-foreground text-sm leading-relaxed pb-4 space-y-3">
             <p>Identifying transits manually is impossible given the massive volume of data from missions like Kepler and TESS. Stars also exhibit natural variability (stellar spots, flares) that mimic transits.</p>

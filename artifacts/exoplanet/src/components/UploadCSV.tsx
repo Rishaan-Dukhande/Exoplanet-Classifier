@@ -72,7 +72,7 @@ export function UploadCSV({ onUpload, disabled }: UploadCSVProps) {
 
   return (
     <div className="w-full">
-      <div className="font-mono text-xs text-primary/70 tracking-widest px-1 mb-3">CUSTOM TELEMETRY</div>
+      <div className="font-mono text-xs text-primary/70 tracking-widest px-1 mb-3"><strong>CUSTOM TELEMETRY</strong></div>
       <div
         onDragOver={handleDragOver}
         onDragLeave={handleDragLeave}

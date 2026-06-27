@@ -61,7 +61,7 @@ export function SampleSelector({
   return (
     <div className="w-full flex flex-col gap-3">
       <div className="font-mono text-xs text-primary/70 tracking-widest px-1">
-        KNOWN TARGETS DATABASE
+        <strong>KNOWN TARGETS DATABASE</strong>
       </div>
 
       <Select
@@ -75,7 +75,9 @@ export function SampleSelector({
             "focus:ring-1 focus:ring-primary/50 focus:ring-offset-0"
           )}
         >
-          <SelectValue placeholder="SELECT TARGET..." />
+          <SelectValue placeholder="SELECT TARGET...">
+            <strong>SELECT TARGET...</strong>
+          </SelectValue>
         </SelectTrigger>
         <SelectContent
           className="max-h-[240px] bg-card border-border/50 font-mono text-xs"
@@ -117,7 +119,7 @@ export function SampleSelector({
         variant="default"
       >
         <Scan className="h-4 w-4" />
-        ANALYZE STAR
+        <strong>ANALYZE STAR</strong>
       </Button>
 
       <Button
@@ -127,7 +129,7 @@ export function SampleSelector({
         variant="outline"
       >
         <Shuffle className="h-4 w-4" />
-        SURPRISE
+        <strong>SURPRISE</strong>
       </Button>
     </div>
   );
