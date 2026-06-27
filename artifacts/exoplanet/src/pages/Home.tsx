@@ -113,7 +113,7 @@ export default function Home() {
           {/* RIGHT COLUMN: Intel & Maps */}
           <div className="lg:col-span-3 flex flex-col gap-6">
             <div className="h-[200px] flex-shrink-0">
-              <StarMap />
+              <StarMap activeSampleId={activeSampleId} />
             </div>
             
             <SpaceFacts />

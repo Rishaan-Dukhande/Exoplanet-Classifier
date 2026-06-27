@@ -1,124 +1,201 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 
-export function StarMap() {
+type UniverseStar = {
+  id: string;
+  trueLabel: "Exoplanet" | "Non-Exoplanet";
+  ra: number;
+  dec: number;
+  distanceLy: number;
+};
+
+type UniverseField = {
+  raCenter: number;
+  decCenter: number;
+  radiusDeg: number;
+};
+
+export function StarMap({ activeSampleId }: { activeSampleId?: string | null }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const [stars, setStars] = useState<UniverseStar[]>([]);
+  const [field, setField] = useState<UniverseField | null>(null);
+  const [activeStar, setActiveStar] = useState<UniverseStar | null>(null);
 
+  // Fetch universe catalog once
   useEffect(() => {
+    fetch("/exo-api/universe")
+      .then((r) => r.json())
+      .then((data) => {
+        setStars(data.stars || []);
+        setField(data.field || null);
+      })
+      .catch(() => {});
+  }, []);
+
+  // Resolve active star
+  useEffect(() => {
+    if (activeSampleId && stars.length > 0) {
+      setActiveStar(stars.find((s) => s.id === activeSampleId) || null);
+    } else {
+      setActiveStar(null);
+    }
+  }, [activeSampleId, stars]);
+
+  // Render canvas
+  useEffect(() => {
+    if (!field || stars.length === 0) return;
+
     const canvas = canvasRef.current;
     if (!canvas) return;
-
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
 
-    let animationFrameId: number;
+    let raf = 0;
+    let width = 0;
+    let height = 0;
+
+    const cosDec = Math.cos((field.decCenter * Math.PI) / 180);
 
     const resize = () => {
       const parent = canvas.parentElement;
-      if (parent) {
-        canvas.width = parent.clientWidth;
-        canvas.height = parent.clientHeight;
-      }
+      if (!parent) return;
+      const dpr = window.devicePixelRatio || 1;
+      width = parent.clientWidth;
+      height = parent.clientHeight;
+      canvas.width = width * dpr;
+      canvas.height = height * dpr;
+      canvas.style.width = `${width}px`;
+      canvas.style.height = `${height}px`;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     };
-    
+
     resize();
     window.addEventListener("resize", resize);
 
-    // Generate stars
-    const stars: {x: number, y: number, r: number, a: number, v: number}[] = [];
-    for (let i = 0; i < 200; i++) {
-      stars.push({
-        x: Math.random() * canvas.width,
-        y: Math.random() * canvas.height,
-        r: Math.random() * 1.5 + 0.1,
-        a: Math.random(),
-        v: (Math.random() - 0.5) * 0.02
-      });
-    }
+    const render = () => {
+      ctx.clearRect(0, 0, width, height);
 
-    // Grid / Map lines
-    const drawGrid = () => {
+      const cx = width / 2;
+      const cy = height / 2;
+      const plotR = Math.min(width, height) / 2 - 20;
+
+      // Grid
       ctx.strokeStyle = "rgba(0, 240, 255, 0.05)";
       ctx.lineWidth = 1;
-      
-      const size = 40;
-      for (let x = 0; x < canvas.width; x += size) {
+      const step = 30;
+      for (let x = (cx % step); x < width; x += step) {
         ctx.beginPath();
         ctx.moveTo(x, 0);
-        ctx.lineTo(x, canvas.height);
+        ctx.lineTo(x, height);
         ctx.stroke();
       }
-      for (let y = 0; y < canvas.height; y += size) {
+      for (let y = (cy % step); y < height; y += step) {
         ctx.beginPath();
         ctx.moveTo(0, y);
-        ctx.lineTo(canvas.width, y);
+        ctx.lineTo(width, y);
         ctx.stroke();
       }
-    };
 
-    const drawTargetZones = () => {
-      // Kepler Field
-      ctx.strokeStyle = "rgba(0, 240, 255, 0.3)";
-      ctx.setLineDash([5, 5]);
+      // Field boundary
+      ctx.strokeStyle = "rgba(0, 240, 255, 0.12)";
+      ctx.setLineDash([4, 4]);
       ctx.beginPath();
-      ctx.rect(canvas.width * 0.2, canvas.height * 0.3, 120, 80);
+      ctx.arc(cx, cy, plotR, 0, Math.PI * 2);
       ctx.stroke();
-      
-      ctx.fillStyle = "rgba(0, 240, 255, 0.5)";
-      ctx.font = "10px monospace";
-      ctx.fillText("KEPLER FOV", canvas.width * 0.2, canvas.height * 0.3 - 5);
-
-      // TESS Sector
-      ctx.strokeStyle = "rgba(162, 0, 255, 0.3)";
-      ctx.beginPath();
-      ctx.arc(canvas.width * 0.7, canvas.height * 0.6, 60, 0, Math.PI * 2);
-      ctx.stroke();
-      
-      ctx.fillStyle = "rgba(162, 0, 255, 0.5)";
-      ctx.fillText("TESS SECTOR", canvas.width * 0.7 - 35, canvas.height * 0.6 - 65);
-      
       ctx.setLineDash([]);
-    };
 
-    const render = () => {
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
-      
-      drawGrid();
+      // Crosshair at center
+      ctx.strokeStyle = "rgba(0, 240, 255, 0.18)";
+      ctx.beginPath();
+      ctx.moveTo(cx - 8, cy);
+      ctx.lineTo(cx + 8, cy);
+      ctx.moveTo(cx, cy - 8);
+      ctx.lineTo(cx, cy + 8);
+      ctx.stroke();
 
-      // Draw stars
-      stars.forEach(star => {
-        star.a += star.v;
-        if (star.a <= 0 || star.a >= 1) star.v = -star.v;
-        
-        ctx.beginPath();
-        ctx.arc(star.x, star.y, star.r, 0, Math.PI * 2);
-        ctx.fillStyle = `rgba(255, 255, 255, ${Math.max(0.1, star.a)})`;
-        ctx.fill();
+      // Draw all catalog stars
+      stars.forEach((star) => {
+        const dRa = (star.ra - field.raCenter) * cosDec;
+        const dDec = star.dec - field.decCenter;
+        const x = cx - (dRa / field.radiusDeg) * plotR;
+        const y = cy - (dDec / field.radiusDeg) * plotR;
+
+        const dx = x - cx;
+        const dy = y - cy;
+        if (dx * dx + dy * dy > plotR * plotR + 20) return;
+
+        const isExo = star.trueLabel === "Exoplanet";
+        const isActive = activeStar?.id === star.id;
+
+        if (isActive) {
+          // Reticle ring
+          ctx.beginPath();
+          ctx.strokeStyle = "rgba(0, 240, 255, 0.9)";
+          ctx.lineWidth = 1;
+          ctx.arc(x, y, 9, 0, Math.PI * 2);
+          ctx.stroke();
+          // Crosshairs
+          ctx.beginPath();
+          ctx.strokeStyle = "rgba(0, 240, 255, 0.6)";
+          ctx.moveTo(x - 13, y);
+          ctx.lineTo(x + 13, y);
+          ctx.moveTo(x, y - 13);
+          ctx.lineTo(x, y + 13);
+          ctx.stroke();
+          // Bright dot
+          ctx.beginPath();
+          ctx.arc(x, y, 3, 0, Math.PI * 2);
+          ctx.fillStyle = "rgba(0, 240, 255, 1)";
+          ctx.fill();
+        } else {
+          ctx.beginPath();
+          ctx.arc(x, y, isExo ? 2 : 1.1, 0, Math.PI * 2);
+          ctx.fillStyle = isExo
+            ? "rgba(0, 240, 255, 0.55)"
+            : "rgba(175, 185, 205, 0.3)";
+          ctx.fill();
+        }
       });
 
-      drawTargetZones();
-
-      animationFrameId = requestAnimationFrame(render);
+      raf = requestAnimationFrame(render);
     };
 
     render();
 
     return () => {
       window.removeEventListener("resize", resize);
-      cancelAnimationFrame(animationFrameId);
+      cancelAnimationFrame(raf);
     };
-  }, []);
+  }, [field, stars, activeStar]);
 
   return (
     <div className="w-full h-full relative rounded-lg border border-border/30 bg-card/10 overflow-hidden group">
-      <canvas ref={canvasRef} className="absolute inset-0 w-full h-full opacity-[1] rounded-tl-[1px] rounded-tr-[1px] rounded-br-[1px] rounded-bl-[1px]" />
+      <canvas
+        ref={canvasRef}
+        className="absolute inset-0 w-full h-full opacity-[1]"
+      />
       <div className="absolute inset-0 bg-gradient-to-t from-background via-transparent to-transparent pointer-events-none" />
-      <div className="absolute bottom-4 left-4 font-mono text-xs text-muted-foreground/50 tracking-widest uppercase">
-        SKY CHART REGION SECTOR 7G
+      <div className="absolute bottom-3 left-3 font-mono text-[10px] text-muted-foreground/60 tracking-widest uppercase leading-tight">
+        {activeStar ? (
+          <>
+            <div className="text-primary/80">{activeStar.id}</div>
+            <div>
+              RA {activeStar.ra.toFixed(3)} / DEC {activeStar.dec.toFixed(3)}
+            </div>
+            <div>{activeStar.distanceLy.toFixed(0)} LY</div>
+          </>
+        ) : (
+          "SKY CHART REGION SECTOR 7G"
+        )}
       </div>
-      <div className="absolute top-4 right-4 flex gap-1">
-        <span className="w-2 h-2 rounded-sm bg-primary/40 animate-pulse"></span>
-        <span className="w-2 h-2 rounded-sm bg-primary/20"></span>
-        <span className="w-2 h-2 rounded-sm bg-primary/20"></span>
+      {activeStar && (
+        <div className="absolute top-3 right-3 font-mono text-[10px] text-primary/70 tracking-wider uppercase">
+          LOCKED
+        </div>
+      )}
+      <div className="absolute top-3 left-3 flex gap-1">
+        <span className="w-1.5 h-1.5 rounded-full bg-primary/40 animate-pulse" />
+        <span className="w-1.5 h-1.5 rounded-full bg-primary/20" />
+        <span className="w-1.5 h-1.5 rounded-full bg-primary/20" />
       </div>
     </div>
   );
