@@ -110,7 +110,7 @@ export function StarMap() {
 
   return (
     <div className="w-full h-full relative rounded-lg border border-border/30 bg-card/10 overflow-hidden group">
-      <canvas ref={canvasRef} className="absolute inset-0 w-full h-full" />
+      <canvas ref={canvasRef} className="absolute inset-0 w-full h-full opacity-[1] rounded-tl-[1px] rounded-tr-[1px] rounded-br-[1px] rounded-bl-[1px]" />
       <div className="absolute inset-0 bg-gradient-to-t from-background via-transparent to-transparent pointer-events-none" />
       <div className="absolute bottom-4 left-4 font-mono text-xs text-muted-foreground/50 tracking-widest uppercase">
         SKY CHART REGION SECTOR 7G

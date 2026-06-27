@@ -41,8 +41,7 @@ export default function Home() {
       }}
     >
       {/* Dark overlay to ensure text readability against the space background */}
-      <div className="absolute inset-0 bg-background/80 backdrop-blur-[2px] z-0"></div>
-
+      <div className="absolute inset-0 bg-background/80 backdrop-blur-[2px] z-0 border-t-[2px] border-r-[2px] border-b-[2px] border-l-[2px] rounded-tl-[1px] rounded-tr-[1px] rounded-br-[1px] rounded-bl-[1px]"></div>
       <div className="relative z-10 max-w-7xl mx-auto p-4 md:p-6 lg:p-8 flex flex-col gap-6">
 
         <TopNav />
