@@ -1,4 +1,5 @@
 import { useExoplanetContext } from "@/context/exoplanet-context";
+import { useCallback } from "react";
 import { TopNav } from "@/components/TopNav";
 import { LightCurveChart } from "@/components/LightCurveChart";
 import { ClassificationResult } from "@/components/ClassificationResult";
@@ -15,6 +16,7 @@ import { Separator } from "@/components/ui/separator";
 export default function Home() {
   const {
     samples,
+    customUploads,
     loadingSamples,
     samplesError,
     analyzing,
@@ -26,9 +28,19 @@ export default function Home() {
     predictCustom,
   } = useExoplanetContext();
 
+  const allSamples = [...samples, ...customUploads];
+
   // Find the actual label for the current sample to display alongside prediction
-  const activeSample = samples.find(s => s.id === activeSampleId);
+  const activeSample = allSamples.find((s) => s.id === activeSampleId);
   const actualLabel = activeSample ? activeSample.trueLabel : null;
+
+  const handleAnalyze = useCallback((id: string, flux: number[]) => {
+    if (id.startsWith("CUSTOM-")) {
+      predictCustom(flux, id);
+    } else {
+      predictSample(id, flux);
+    }
+  }, [predictCustom, predictSample]);
 
   return (
     <div 
@@ -68,11 +80,12 @@ export default function Home() {
           {/* LEFT COLUMN: Data Sources */}
           <div className="lg:col-span-3 flex flex-col gap-6">
             <div className="flex-shrink-0">
-              <SampleSelector 
-                samples={samples} 
-                loading={loadingSamples} 
-                activeId={activeSampleId} 
-                onAnalyze={predictSample}
+              <SampleSelector
+                samples={samples}
+                customSamples={customUploads}
+                loading={loadingSamples}
+                activeId={activeSampleId}
+                onAnalyze={handleAnalyze}
                 disabled={analyzing}
               />
             </div>

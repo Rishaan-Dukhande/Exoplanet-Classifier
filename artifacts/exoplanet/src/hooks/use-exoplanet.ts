@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef, useCallback } from "react";
 
 export type Sample = {
   id: string;
@@ -44,6 +44,18 @@ export function useExoplanet() {
   const [activeFlux, setActiveFlux] = useState<number[] | null>(null);
   const [activeSampleId, setActiveSampleId] = useState<string | null>(null);
 
+  // Uploaded light curves added during the session
+  const [customUploads, setCustomUploads] = useState<Sample[]>([]);
+  const uploadCounterRef = useRef(0);
+
+  const addCustomUpload = useCallback((flux: number[]) => {
+    uploadCounterRef.current += 1;
+    const id = `CUSTOM-${String(uploadCounterRef.current).padStart(3, "0")}`;
+    const newSample: Sample = { id, trueLabel: "Non-Exoplanet", flux };
+    setCustomUploads((prev) => [...prev, newSample]);
+    return id;
+  }, []);
+
   useEffect(() => {
     async function loadSamples() {
       try {
@@ -66,7 +78,7 @@ export function useExoplanet() {
     setAnalyzing(true);
     setPredictionError(null);
     setPrediction(null);
-    
+
     try {
       const res = await fetch("/exo-api/predict", {
         method: "POST",
@@ -87,13 +99,14 @@ export function useExoplanet() {
     }
   };
 
-  const predictCustom = async (flux: number[]) => {
-    setActiveSampleId("custom-upload");
+  const predictCustom = async (flux: number[], existingId?: string) => {
+    const uploadId = existingId || addCustomUpload(flux);
+    setActiveSampleId(uploadId);
     setActiveFlux(flux);
     setAnalyzing(true);
     setPredictionError(null);
     setPrediction(null);
-    
+
     try {
       const res = await fetch("/exo-api/predict", {
         method: "POST",
@@ -116,6 +129,7 @@ export function useExoplanet() {
 
   return {
     samples,
+    customUploads,
     loadingSamples,
     samplesError,
     analyzing,
@@ -125,5 +139,6 @@ export function useExoplanet() {
     activeSampleId,
     predictSample,
     predictCustom,
+    addCustomUpload,
   };
 }
