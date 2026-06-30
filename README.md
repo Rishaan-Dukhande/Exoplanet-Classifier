@@ -5,9 +5,7 @@
 
 ### 🌐 Live Demo
 
-
-
-
+[![Watch the video tutorial](https://img.youtube.com/vi/hjKn3JRnZvI/0.jpg)](https://www.youtube.com/watch?v=hjKn3JRnZvI)
 
 View Tutorial on Youtube: [Exoplanet Classifier Tutorial](https://www.youtube.com/watch?v=hjKn3JRnZvI)
 Check out the app in action: [Exoplanet Classifier on Replit](https://exoplanet-classifier-1.replit.app/)
